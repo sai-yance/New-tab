@@ -33,9 +33,9 @@
     weather: {
       apiKey: '',
       autoLocation: true,
-      locationName: DEFAULT_CITY,
-      latitude: DEFAULT_LAT,
-      longitude: DEFAULT_LON,
+      locationName: '',
+      latitude: '',
+      longitude: '',
       icons: 'OneDark',
       unit: 'C',
     },
@@ -331,6 +331,10 @@
         data: data,
       });
     },
+
+    clearWeatherCache() {
+      this.removeKey(STORAGE_KEYS.weatherCache);
+    },
   };
 
   /* ========================================================================
@@ -504,6 +508,7 @@
      ======================================================================== */
 
   let lastWeatherRenderKey = '';
+  let weatherRequestSeq = 0;
 
   function mapWmoToCondition(code, isDay) {
     const s = isDay ? 'd' : 'n';
@@ -562,8 +567,36 @@
     setTextIfChanged(descEl, descText);
   }
 
+  function hasValidCoords(weatherCfg) {
+    if (!weatherCfg) return false;
+    const latStr =
+      weatherCfg.latitude !== undefined && weatherCfg.latitude !== null ? String(weatherCfg.latitude).trim() : '';
+    const lonStr =
+      weatherCfg.longitude !== undefined && weatherCfg.longitude !== null ? String(weatherCfg.longitude).trim() : '';
+    if (!latStr || !lonStr) return false;
+    return Number.isFinite(Number(latStr)) && Number.isFinite(Number(lonStr));
+  }
+
+  function resolveWeatherCoords(weatherCfg) {
+    if (hasValidCoords(weatherCfg)) {
+      return {
+        latitude: String(weatherCfg.latitude).trim(),
+        longitude: String(weatherCfg.longitude).trim(),
+      };
+    }
+    return {
+      latitude: DEFAULT_LAT,
+      longitude: DEFAULT_LON,
+    };
+  }
+
   function buildWeatherCacheId(weatherCfg) {
-    return [weatherCfg.latitude || DEFAULT_LAT, weatherCfg.longitude || DEFAULT_LON, weatherCfg.apiKey ? 'owm' : 'meteo'].join('|');
+    const coords = resolveWeatherCoords(weatherCfg);
+    const roundedLat = Number(coords.latitude).toFixed(3);
+    const roundedLon = Number(coords.longitude).toFixed(3);
+    const tempUnit = weatherCfg && weatherCfg.unit === 'F' ? 'F' : 'C';
+    const provider = weatherCfg && weatherCfg.apiKey ? 'owm' : 'meteo';
+    return [roundedLat, roundedLon, tempUnit, provider].join('|');
   }
 
   async function fetchOpenMeteo(lat, lon) {
@@ -604,12 +637,17 @@
     };
   }
 
-  async function fetchAndRenderWeather(weatherCfg, forceRefresh) {
-    const lat = weatherCfg.latitude || DEFAULT_LAT;
-    const lon = weatherCfg.longitude || DEFAULT_LON;
+  async function fetchAndRenderWeather(weatherCfg, forceRefresh, requestSeq) {
+    const seq = typeof requestSeq === 'number' ? requestSeq : ++weatherRequestSeq;
+    const coords = resolveWeatherCoords(weatherCfg);
+    const lat = coords.latitude;
+    const lon = coords.longitude;
     const cacheId = buildWeatherCacheId(weatherCfg);
 
-    if (!forceRefresh) {
+    if (forceRefresh) {
+      Store.clearWeatherCache();
+      lastWeatherRenderKey = '';
+    } else {
       const cached = Store.readWeatherCache(cacheId);
       if (cached) {
         renderWeather(cached, weatherCfg);
@@ -629,11 +667,14 @@
         data = await fetchOpenMeteo(lat, lon);
       }
 
+      if (seq !== weatherRequestSeq) return;
+
       if (data && !Number.isNaN(data.tempC)) {
         Store.writeWeatherCache(cacheId, data);
         renderWeather(data, weatherCfg);
       }
     } catch (err) {
+      if (seq !== weatherRequestSeq) return;
       renderWeather({ tempC: null, description: 'Weather offline', iconId: 'unknown' }, weatherCfg);
     }
   }
@@ -681,8 +722,10 @@
   }
 
   async function loadWeather(forceRefresh) {
+    const seq = ++weatherRequestSeq;
     const weatherCfg = Object.assign({}, settings.weather);
-    if (!forceRefresh) {
+
+    if (!forceRefresh && hasValidCoords(weatherCfg)) {
       const cached = Store.readWeatherCache(buildWeatherCacheId(weatherCfg));
       if (cached) renderWeather(cached, weatherCfg);
     }
@@ -690,6 +733,8 @@
     if (weatherCfg.autoLocation !== false) {
       try {
         const detected = await detectBrowserLocation(false);
+        if (seq !== weatherRequestSeq || settings.weather.autoLocation === false) return;
+
         const changed =
           detected.latitude !== settings.weather.latitude ||
           detected.longitude !== settings.weather.longitude ||
@@ -701,17 +746,24 @@
           next.weather.longitude = detected.longitude;
           next.weather.locationName = detected.locationName;
           settings = Store.saveSettings(next);
+          draftWeatherCoords = {
+            latitude: settings.weather.latitude,
+            longitude: settings.weather.longitude,
+            locationName: settings.weather.locationName,
+          };
           updateActiveLocationDisplay(settings.weather.locationName);
         }
 
-        await fetchAndRenderWeather(settings.weather, forceRefresh || changed);
+        await fetchAndRenderWeather(settings.weather, forceRefresh || changed, seq);
         return;
       } catch (geoErr) {
-        // Silent fallback to saved coordinates (defaults to Varanasi)
+        if (seq !== weatherRequestSeq) return;
+        // Silent fallback: keep saved coordinates if present, or Varanasi (25.3176, 82.9739) if none were ever set
       }
     }
 
-    await fetchAndRenderWeather(settings.weather, forceRefresh);
+    if (seq !== weatherRequestSeq) return;
+    await fetchAndRenderWeather(settings.weather, forceRefresh, seq);
   }
 
   async function searchCities(query) {
@@ -1031,7 +1083,7 @@
   let draftGridLinks = [];
   let draftList1Links = [];
   let draftList2Links = [];
-  let draftWeatherCoords = { latitude: DEFAULT_LAT, longitude: DEFAULT_LON, locationName: DEFAULT_CITY };
+  let draftWeatherCoords = { latitude: '', longitude: '', locationName: '' };
   let citySearchDebounce = null;
   let resetConfirmTimer = null;
 
@@ -1330,9 +1382,9 @@
 
     setRadioValue('autoLocation', cfg.weather.autoLocation !== false ? 'yes' : 'no');
     draftWeatherCoords = {
-      latitude: cfg.weather.latitude || DEFAULT_LAT,
-      longitude: cfg.weather.longitude || DEFAULT_LON,
-      locationName: cfg.weather.locationName || DEFAULT_CITY,
+      latitude: cfg.weather.latitude || '',
+      longitude: cfg.weather.longitude || '',
+      locationName: cfg.weather.locationName || '',
     };
     updateActiveLocationDisplay(draftWeatherCoords.locationName);
 
@@ -1404,9 +1456,9 @@
       weather: {
         apiKey: document.getElementById('inputWeatherApiKey').value.trim(),
         autoLocation: getRadioValue('autoLocation', 'yes') === 'yes',
-        locationName: draftWeatherCoords.locationName || DEFAULT_CITY,
-        latitude: draftWeatherCoords.latitude || DEFAULT_LAT,
-        longitude: draftWeatherCoords.longitude || DEFAULT_LON,
+        locationName: draftWeatherCoords.locationName || '',
+        latitude: draftWeatherCoords.latitude || '',
+        longitude: draftWeatherCoords.longitude || '',
         icons: document.getElementById('inputWeatherIcons').value || 'OneDark',
         unit: getRadioValue('weatherUnit', 'C'),
       },
@@ -1532,6 +1584,7 @@
           next.weather.longitude = detected.longitude;
           next.weather.locationName = detected.locationName;
           settings = Store.saveSettings(next);
+          Store.clearWeatherCache();
           fetchAndRenderWeather(settings.weather, true);
           showToast('Location updated: ' + detected.locationName);
         } catch (err) {
@@ -1604,7 +1657,17 @@
             citySearchInput.value = fullName;
             citySearchResults.innerHTML = '';
             citySearchResults.classList.add('hidden');
-            showToast('Selected ' + fullName + ' (click Save Changes to persist)');
+
+            const next = clone(settings);
+            next.weather.latitude = city.latitude;
+            next.weather.longitude = city.longitude;
+            next.weather.locationName = fullName;
+            next.weather.autoLocation = false;
+            settings = Store.saveSettings(next);
+
+            Store.clearWeatherCache();
+            fetchAndRenderWeather(settings.weather, true);
+            showToast('Weather updated for ' + fullName);
           });
 
           citySearchResults.appendChild(itemBtn);
@@ -1675,6 +1738,9 @@
         next.weather.icons !== settings.weather.icons ||
         next.weather.unit !== settings.weather.unit;
 
+      if (weatherChanged) {
+        Store.clearWeatherCache();
+      }
       Store.setThemeOverride(null);
       settings = Store.saveSettings(next);
       applyAll(weatherChanged);
@@ -1712,6 +1778,7 @@
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
           Store.setThemeOverride(null);
+          Store.clearWeatherCache();
           settings = Store.saveSettings(parsed);
           populateSettingsForm(settings);
           applyAll(true);
