@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Tab</title>
+    <meta
+      name="description"
+      content="Minimalist Bento-inspired browser New Tab extension with live weather, auto-location, system-synced theme, quick links, bookmarks, and customizable settings."
+    />
+    <meta property="og:title" content="New Tab" />
+    <meta
+      property="og:description"
+      content="Minimalist Bento-inspired browser New Tab extension with live weather, auto-location, system-synced theme, quick links, bookmarks, and customizable settings."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body class="darktheme hover-effect-enabled">
+    <!-- Top-Right Utility Controls -->
+    <div class="top-controls" id="topControls">
+      <button
+        type="button"
+        id="themeButton"
+        class="icon-action-btn"
+        aria-label="Toggle color theme"
+        title="Toggle theme"
+      >
+        <i id="themeIcon" class="ti ti-sun" aria-hidden="true"></i>
+      </button>
+      <button
+        type="button"
+        id="settingsButton"
+        class="icon-action-btn"
+        aria-label="Open Settings"
+        title="Settings"
+      >
+        <i class="ti ti-settings" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Main 2x2 Bento New Tab View -->
+    <main class="home-view" id="homeView">
+      <div class="bento-grid">
+        <!-- Quadrant 1: Top-Left (Clock & Greeting) -->
+        <section class="quadrant time-block" aria-label="Clock and greeting">
+          <div class="clock" id="clockDisplay">
+            <span id="hour">12</span><span class="clock-sep">:</span><span id="minutes">00</span>
+            <span id="ampm" class="clock-ampm"></span>
+          </div>
+          <p id="greetings" class="greeting">Good evening, Sai</p>
+        </section>
+
+        <!-- Quadrant 2: Top-Right (Date & Weather) -->
+        <section class="quadrant weather-block" aria-label="Date and weather">
+          <div class="date-display" id="dateDisplay">
+            <span id="month">Dec</span>
+            <span id="day">9</span>
+          </div>
+          <div class="weather-widget" id="weatherWidget">
+            <div class="weather-icon" id="weatherIcon">
+              <img src="assets/icons/OneDark/unknown.png" alt="Weather condition" />
+            </div>
+            <span class="weather-temp" id="weatherTemp">--°C</span>
+            <span class="weather-desc" id="weatherDesc">Loading weather…</span>
+          </div>
+        </section>
+
+        <!-- Quadrant 3: Bottom-Left (Links - Grid) -->
+        <section class="quadrant links-grid-block" aria-label="Quick access links">
+          <div class="grid-links" id="gridLinksContainer"></div>
+        </section>
+
+        <!-- Quadrant 4: Bottom-Right (Links - List 1 & List 2) -->
+        <section class="quadrant links-lists-block" aria-label="Link lists">
+          <div class="lists-grid">
+            <div class="bento-card list-card" id="list1Card"></div>
+            <div class="bento-card list-card" id="list2Card"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Settings View -->
+    <section class="settings-view hidden" id="settingsView" aria-label="Settings">
+      <div class="settings-shell">
+        <header class="settings-header">
+          <button
+            type="button"
+            id="backToHomeBtn"
+            class="back-btn"
+            aria-label="Back to New Tab"
+            title="Back to New Tab"
+          >
+            <i class="ti ti-arrow-left" aria-hidden="true"></i>
+          </button>
+          <h1 class="settings-title">Settings</h1>
+        </header>
+
+        <form id="settingsForm" class="settings-form" novalidate>
+          <!-- Section: Personal -->
+          <div class="settings-section">
+            <h2 class="settings-section-title">Personal</h2>
+            <div class="setting-row">
+              <label for="inputName" class="setting-label">Your Name</label>
+              <div class="setting-control">
+                <input
+                  type="text"
+                  id="inputName"
+                  class="text-input"
+                  placeholder="Sai"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Weather -->
+          <div class="settings-section">
+            <h2 class="settings-section-title">Weather</h2>
+
+            <div class="setting-row">
+              <span class="setting-label">
+                Auto-Detect Location
+                <span class="setting-hint" id="activeLocationDisplay">Active location: Varanasi</span>
+              </span>
+              <div class="setting-control location-control-row">
+                <div class="radio-group" role="radiogroup" aria-label="Auto-Detect Location">
+                  <label class="radio-option">
+                    <input type="radio" name="autoLocation" value="yes" />
+                    <span>Yes</span>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="autoLocation" value="no" />
+                    <span>No</span>
+                  </label>
+                </div>
+                <button type="button" id="refreshLocationBtn" class="btn btn-subtle">
+                  <i class="ti ti-current-location" aria-hidden="true"></i>
+                  <span>Refresh Location Now</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row setting-row--top">
+              <label for="inputCitySearch" class="setting-label">
+                Search City
+                <span class="setting-hint">Select a city via Open-Meteo (no API key needed)</span>
+              </label>
+              <div class="setting-control city-search-wrap">
+                <div class="city-search-row">
+                  <input
+                    type="text"
+                    id="inputCitySearch"
+                    class="text-input"
+                    placeholder="Search city (e.g. Varanasi, New Delhi, Tokyo)"
+                    autocomplete="off"
+                  />
+                  <button type="button" id="searchCityBtn" class="btn btn-subtle">
+                    <i class="ti ti-search" aria-hidden="true"></i>
+                    <span>Search</span>
+                  </button>
+                </div>
+                <div
+                  id="citySearchResults"
+                  class="city-search-results hidden"
+                  role="listbox"
+                  aria-label="City search results"
+                ></div>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <label for="inputWeatherApiKey" class="setting-label">
+                Weather API Key
+                <span class="setting-hint">Optional OpenWeatherMap key (uses Open-Meteo by default)</span>
+              </label>
+              <div class="setting-control">
+                <input
+                  type="text"
+                  id="inputWeatherApiKey"
+                  class="text-input"
+                  placeholder="Leave blank for Open-Meteo"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <label for="inputWeatherIcons" class="setting-label">Weather Icons</label>
+              <div class="setting-control">
+                <select id="inputWeatherIcons" class="select-input">
+                  <option value="OneDark">OneDark</option>
+                  <option value="Nord">Nord</option>
+                  <option value="Dark">Dark</option>
+                  <option value="White">White</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">Temperature Unit</span>
+              <div class="setting-control">
+                <div class="radio-group" role="radiogroup" aria-label="Temperature Unit">
+                  <label class="radio-option">
+                    <input type="radio" name="weatherUnit" value="C" />
+                    <span>Celsius</span>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="weatherUnit" value="F" />
+                    <span>Fahrenheit</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Accessibility -->
+          <div class="settings-section">
+            <h2 class="settings-section-title">Accessibility</h2>
+
+            <div class="setting-row">
+              <span class="setting-label">
+                Theme Mode
+                <span class="setting-hint">Follows your OS / browser theme automatically</span>
+              </span>
+              <div class="setting-control">
+                <div class="radio-group" role="radiogroup" aria-label="Theme Mode">
+                  <label class="radio-option">
+                    <input type="radio" name="themeMode" value="auto" />
+                    <span>Auto</span>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="themeMode" value="dark" />
+                    <span>Dark</span>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="themeMode" value="light" />
+                    <span>Light</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <label for="inputAccentColor" class="setting-label">Accent Color</label>
+              <div class="setting-control color-control">
+                <input type="color" id="inputAccentColor" class="color-input" value="#b6cdd1" />
+                <input
+                  type="text"
+                  id="inputAccentColorHex"
+                  class="text-input hex-input"
+                  value="#B6CDD1"
+                  maxlength="7"
+                  aria-label="Accent Color Hex"
+                />
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <label for="inputSecondaryAccent" class="setting-label">Secondary Accent Color</label>
+              <div class="setting-control color-control">
+                <input type="color" id="inputSecondaryAccent" class="color-input" value="#8eaab0" />
+                <input
+                  type="text"
+                  id="inputSecondaryAccentHex"
+                  class="text-input hex-input"
+                  value="#8EAAB0"
+                  maxlength="7"
+                  aria-label="Secondary Accent Color Hex"
+                />
+                <button type="button" id="resetAccentsBtn" class="btn btn-subtle">
+                  <i class="ti ti-rotate-2" aria-hidden="true"></i>
+                  <span>Reset Accents</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">Hover Link Effect</span>
+              <div class="setting-control">
+                <div class="radio-group" role="radiogroup" aria-label="Hover Link Effect">
+                  <label class="radio-option">
+                    <input type="radio" name="hoverLinkEffect" value="yes" />
+                    <span>Yes</span>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="hoverLinkEffect" value="no" />
+                    <span>No</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-label">Time Format</span>
+              <div class="setting-control">
+                <div class="radio-group" role="radiogroup" aria-label="Time Format">
+                  <label class="radio-option">
+                    <input type="radio" name="timeFormat" value="24" />
+                    <span>24 Hour</span>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="timeFormat" value="12" />
+                    <span>12 Hour</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <label for="inputFontFamilyUrl" class="setting-label">Font Family URL</label>
+              <div class="setting-control">
+                <input
+                  type="url"
+                  id="inputFontFamilyUrl"
+                  class="text-input"
+                  placeholder="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <label for="inputFontFamily" class="setting-label">Font Family</label>
+              <div class="setting-control">
+                <input
+                  type="text"
+                  id="inputFontFamily"
+                  class="text-input"
+                  placeholder="'Plus Jakarta Sans', sans-serif"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Links - Grid -->
+          <div class="settings-section">
+            <div class="settings-section-head">
+              <h2 class="settings-section-title">Links - Grid</h2>
+              <button type="button" id="addGridLinkBtn" class="btn btn-subtle">
+                <i class="ti ti-plus" aria-hidden="true"></i>
+                <span>Add Grid Item</span>
+              </button>
+            </div>
+            <div id="gridLinksEditor" class="editor-stack"></div>
+          </div>
+
+          <!-- Section: Links - List 1 -->
+          <div class="settings-section">
+            <h2 class="settings-section-title">Links - List 1</h2>
+            <div class="setting-row">
+              <label for="inputList1Title" class="setting-label">List Title</label>
+              <div class="setting-control">
+                <input type="text" id="inputList1Title" class="text-input" placeholder="Socials" />
+              </div>
+            </div>
+            <div class="setting-row">
+              <label for="inputList1Icon" class="setting-label">List Icon (Tabler)</label>
+              <div class="setting-control icon-input-wrap">
+                <span class="icon-preview" id="previewList1Icon"><i class="ti ti-users"></i></span>
+                <input type="text" id="inputList1Icon" class="text-input" placeholder="ti-users" />
+              </div>
+            </div>
+            <div id="list1LinksEditor" class="editor-stack list-rows-stack"></div>
+            <div class="editor-add-row">
+              <button type="button" id="addList1LinkBtn" class="btn btn-subtle">
+                <i class="ti ti-plus" aria-hidden="true"></i>
+                <span>Add new Link</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Section: Links - List 2 -->
+          <div class="settings-section">
+            <h2 class="settings-section-title">Links - List 2</h2>
+            <div class="setting-row">
+              <label for="inputList2Title" class="setting-label">List Title</label>
+              <div class="setting-control">
+                <input type="text" id="inputList2Title" class="text-input" placeholder="Bookmarks" />
+              </div>
+            </div>
+            <div class="setting-row">
+              <label for="inputList2Icon" class="setting-label">List Icon (Tabler)</label>
+              <div class="setting-control icon-input-wrap">
+                <span class="icon-preview" id="previewList2Icon"><i class="ti ti-bookmarks"></i></span>
+                <input type="text" id="inputList2Icon" class="text-input" placeholder="ti-bookmarks" />
+              </div>
+            </div>
+            <div id="list2LinksEditor" class="editor-stack list-rows-stack"></div>
+            <div class="editor-add-row">
+              <button type="button" id="addList2LinkBtn" class="btn btn-subtle">
+                <i class="ti ti-plus" aria-hidden="true"></i>
+                <span>Add new Link</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Section: Actions & Import / Export -->
+          <div class="settings-actions">
+            <div class="settings-actions-primary">
+              <button type="submit" id="saveSettingsBtn" class="btn btn-save">
+                <i class="ti ti-check" aria-hidden="true"></i>
+                <span>Save Changes</span>
+              </button>
+              <button type="button" id="importSettingsBtn" class="btn btn-secondary">
+                <i class="ti ti-upload" aria-hidden="true"></i>
+                <span>Import Settings</span>
+              </button>
+              <button type="button" id="exportSettingsBtn" class="btn btn-secondary">
+                <i class="ti ti-download" aria-hidden="true"></i>
+                <span>Export Settings</span>
+              </button>
+              <input
+                type="file"
+                id="importFileInput"
+                accept=".json,application/json"
+                class="sr-only"
+              />
+            </div>
+            <button type="button" id="resetDefaultsBtn" class="btn btn-ghost-danger">
+              Reset Defaults
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

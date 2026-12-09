@@ -1,0 +1,5 @@
+{
+  "name": "New Tab",
+  "description": "Minimalist Bento-inspired browser New Tab extension with auto-dark mode, live weather, quick links, University dropdown, bookmarks, and customizable settings.",
+  "requestFramePermissions": []
+}

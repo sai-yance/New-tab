@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "New Tab",
+  "version": "1.0.0",
+  "description": "Minimalist Bento-inspired browser New Tab page with live weather, auto-location, system-synced theme, quick links, bookmarks, and customizable settings.",
+  "permissions": ["geolocation"],
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  }
+}
