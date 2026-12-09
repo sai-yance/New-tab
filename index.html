@@ -9,7 +9,7 @@
       id="favicon"
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23B6CDD1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16'/%3E%3Cpath d='M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z'/%3E%3Cpath d='M8 4v4'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23d8dee9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16'/%3E%3Cpath d='M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z'/%3E%3Cpath d='M8 4v4'/%3E%3C/svg%3E"
     />
     <meta
       name="description"
@@ -165,22 +165,6 @@
             </div>
 
             <div class="setting-row">
-              <label for="inputWeatherApiKey" class="setting-label">
-                Weather API Key
-                <span class="setting-hint">Optional OpenWeatherMap key (uses Open-Meteo by default)</span>
-              </label>
-              <div class="setting-control">
-                <input
-                  type="text"
-                  id="inputWeatherApiKey"
-                  class="text-input"
-                  placeholder="Leave blank for Open-Meteo"
-                  autocomplete="off"
-                />
-              </div>
-            </div>
-
-            <div class="setting-row">
               <label for="inputWeatherIcons" class="setting-label">Weather Icons</label>
               <div class="setting-control">
                 <select id="inputWeatherIcons" class="select-input">
@@ -233,40 +217,6 @@
                     <span>Dark</span>
                   </label>
                 </div>
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <label for="inputAccentColor" class="setting-label">Accent Color</label>
-              <div class="setting-control color-control">
-                <input type="color" id="inputAccentColor" class="color-input" value="#b6cdd1" />
-                <input
-                  type="text"
-                  id="inputAccentColorHex"
-                  class="text-input hex-input"
-                  value="#B6CDD1"
-                  maxlength="7"
-                  aria-label="Accent Color Hex"
-                />
-              </div>
-            </div>
-
-            <div class="setting-row">
-              <label for="inputSecondaryAccent" class="setting-label">Secondary Accent Color</label>
-              <div class="setting-control color-control">
-                <input type="color" id="inputSecondaryAccent" class="color-input" value="#8eaab0" />
-                <input
-                  type="text"
-                  id="inputSecondaryAccentHex"
-                  class="text-input hex-input"
-                  value="#8EAAB0"
-                  maxlength="7"
-                  aria-label="Secondary Accent Color Hex"
-                />
-                <button type="button" id="resetAccentsBtn" class="btn btn-subtle">
-                  <i class="ti ti-rotate-2" aria-hidden="true"></i>
-                  <span>Reset Accents</span>
-                </button>
               </div>
             </div>
 

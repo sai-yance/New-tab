@@ -4,22 +4,19 @@
   color-scheme: dark;
   --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Fallback Accent Defaults (kept on :root only so custom JS colors persist across themes) */
-  --accent: #B6CDD1;
-  --accent-secondary: #8EAAB0;
-  --accent-contrast: #19171a;
-
   /* Dark Mode Surface Tokens */
   --bg: #19171a;
   --sbg: #201e21;
   --sbg-elevated: #28252a;
+  --hover-bg: #2a282c;
   --fg: #d8dee9;
   --sfg: #9aa5b1;
   --muted: var(--sfg);
   --border: rgba(216, 222, 233, 0.09);
+  --border-strong: rgba(216, 222, 233, 0.24);
   --input-bg: #151316;
   --card-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
-  --card-shadow-hover: 0 12px 24px rgba(0, 0, 0, 0.48);
+  --card-shadow-hover: 0 6px 14px rgba(0, 0, 0, 0.36);
   --dropdown-shadow: 0 16px 36px rgba(0, 0, 0, 0.56);
   --danger: #dc2626;
   --save-bg: #2ea043;
@@ -37,13 +34,15 @@ body.darktheme,
   --bg: #19171a;
   --sbg: #201e21;
   --sbg-elevated: #28252a;
+  --hover-bg: #2a282c;
   --fg: #d8dee9;
   --sfg: #9aa5b1;
   --muted: var(--sfg);
   --border: rgba(216, 222, 233, 0.09);
+  --border-strong: rgba(216, 222, 233, 0.24);
   --input-bg: #151316;
   --card-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
-  --card-shadow-hover: 0 12px 24px rgba(0, 0, 0, 0.48);
+  --card-shadow-hover: 0 6px 14px rgba(0, 0, 0, 0.36);
   --dropdown-shadow: 0 16px 36px rgba(0, 0, 0, 0.56);
 }
 
@@ -55,13 +54,15 @@ body.lighttheme,
   --bg: #f5f6f8;
   --sbg: #ffffff;
   --sbg-elevated: #eef0f3;
+  --hover-bg: #eaecf0;
   --fg: #19171a;
   --sfg: #5c6672;
   --muted: var(--sfg);
   --border: rgba(25, 23, 26, 0.12);
+  --border-strong: rgba(25, 23, 26, 0.28);
   --input-bg: #f8f9fb;
   --card-shadow: 0 4px 16px rgba(25, 23, 26, 0.07);
-  --card-shadow-hover: 0 10px 24px rgba(25, 23, 26, 0.13);
+  --card-shadow-hover: 0 4px 16px rgba(25, 23, 26, 0.07);
   --dropdown-shadow: 0 14px 32px rgba(25, 23, 26, 0.15);
 }
 
@@ -110,7 +111,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--border-strong);
   outline-offset: 2px;
 }
 
@@ -153,13 +154,13 @@ a {
   justify-content: center;
   font-size: 21px;
   cursor: pointer;
-  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease);
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .icon-action-btn:hover {
-  background-color: var(--sbg);
+  background-color: var(--hover-bg);
   color: var(--fg);
-  transform: translateY(-1px);
+  transform: none;
 }
 
 /* Home View & 2x2 Bento Grid */
@@ -281,7 +282,7 @@ a {
 
 .weather-icon-fallback {
   font-size: 30px;
-  color: var(--accent);
+  color: var(--fg);
 }
 
 .weather-temp {
@@ -304,7 +305,7 @@ a {
   background-color: var(--sbg);
   border-radius: var(--radius-card);
   box-shadow: var(--card-shadow);
-  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
+  transition: background-color 0.15s ease;
 }
 
 /* Quadrant 3: Bottom-Left (Links - Grid) */
@@ -335,7 +336,7 @@ a {
   width: 100%;
   min-height: 126px;
   padding: 20px 14px;
-  border: none;
+  border: 1px solid transparent;
   background-color: var(--sbg);
   color: var(--fg);
   border-radius: var(--radius-card);
@@ -347,13 +348,12 @@ a {
   gap: 10px;
   cursor: pointer;
   text-align: center;
-  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .grid-tile-icon {
   font-size: 34px;
   line-height: 1;
-  transition: color 180ms var(--ease), transform 180ms var(--ease);
 }
 
 .grid-tile-label {
@@ -367,37 +367,38 @@ a {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 180ms var(--ease);
 }
 
 .grid-tile-chevron {
   font-size: 14px;
-  transition: transform 180ms var(--ease);
+  transition: transform 0.15s ease;
 }
 
 .grid-tile-wrap.is-open .grid-tile-chevron {
   transform: rotate(180deg);
 }
 
-.hover-effect-enabled .grid-tile:hover,
 .grid-tile-wrap.is-open .grid-tile {
-  transform: translateY(-3px);
-  box-shadow: var(--card-shadow-hover);
-  background-color: var(--accent);
-  color: var(--accent-contrast);
+  background-color: var(--sbg);
+  border-color: var(--border-strong);
+  color: var(--fg);
+  box-shadow: var(--card-shadow);
+  transform: none;
 }
 
-.hover-effect-enabled .grid-tile:hover i,
-.hover-effect-enabled .grid-tile:hover span,
-.hover-effect-enabled .grid-tile:hover .grid-tile-label,
-.grid-tile-wrap.is-open .grid-tile i,
-.grid-tile-wrap.is-open .grid-tile span,
-.grid-tile-wrap.is-open .grid-tile .grid-tile-label {
-  color: var(--accent-contrast);
+.grid-tile:hover {
+  background-color: var(--hover-bg);
+  color: var(--fg);
+  box-shadow: var(--card-shadow);
+  transform: none;
 }
 
-body:not(.hover-effect-enabled) .grid-tile:hover {
-  background-color: var(--sbg-elevated);
+.grid-tile-wrap.is-open .grid-tile:hover {
+  background-color: var(--hover-bg);
+  border-color: var(--border-strong);
+  color: var(--fg);
+  box-shadow: var(--card-shadow);
+  transform: none;
 }
 
 /* Interactive Dropdown Menu on Grid Tile (University) */
@@ -413,13 +414,14 @@ body:not(.hover-effect-enabled) .grid-tile:hover {
   border-radius: var(--radius-card);
   box-shadow: var(--dropdown-shadow);
   padding: 8px;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 4px;
   opacity: 0;
   transform: translateY(-6px);
   pointer-events: none;
-  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
 .grid-tile-wrap.is-open .tile-dropdown {
@@ -438,23 +440,20 @@ body:not(.hover-effect-enabled) .grid-tile:hover {
   font-size: 14px;
   font-weight: 600;
   color: var(--fg);
-  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  background-color: transparent;
+  transition: background-color 0.15s ease;
 }
 
 .tile-dropdown-item i {
   font-size: 15px;
+  color: inherit;
   opacity: 0.65;
 }
 
 .tile-dropdown-item:hover {
-  background-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.tile-dropdown-item:hover i,
-.tile-dropdown-item:hover span {
-  color: var(--accent-contrast);
-  opacity: 1;
+  background-color: var(--hover-bg);
+  color: var(--fg);
+  transform: none;
 }
 
 .tile-dropdown-empty {
@@ -485,9 +484,8 @@ body:not(.hover-effect-enabled) .grid-tile:hover {
   min-height: 272px;
 }
 
-.hover-effect-enabled .list-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--card-shadow-hover);
+.list-card:hover {
+  transform: none;
 }
 
 .list-card-header {
@@ -541,7 +539,7 @@ body:not(.hover-effect-enabled) .grid-tile:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  transition: background-color 0.15s ease;
 }
 
 .list-link i {
@@ -554,18 +552,10 @@ body:not(.hover-effect-enabled) .grid-tile:hover {
   text-overflow: ellipsis;
 }
 
-.hover-effect-enabled .list-link:hover {
-  background-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.hover-effect-enabled .list-link:hover i,
-.hover-effect-enabled .list-link:hover span {
-  color: var(--accent-contrast);
-}
-
-body:not(.hover-effect-enabled) .list-link:hover {
-  background-color: var(--sbg-elevated);
+.list-link:hover {
+  background-color: var(--hover-bg);
+  color: var(--fg);
+  transform: none;
 }
 
 .bookmark-remove-btn {
@@ -674,13 +664,12 @@ body:not(.hover-effect-enabled) .list-link:hover {
 }
 
 .bookmark-inline-save {
-  background-color: var(--accent);
-  color: var(--accent-contrast);
+  background-color: var(--fg);
+  color: var(--bg);
 }
 
 .bookmark-inline-save:hover {
-  background-color: var(--accent-secondary);
-  color: var(--accent-contrast);
+  opacity: 0.88;
 }
 
 .bookmark-inline-cancel {
@@ -733,8 +722,8 @@ body:not(.hover-effect-enabled) .list-link:hover {
 }
 
 .back-btn:hover {
-  background-color: var(--sbg-elevated);
-  border-color: var(--accent);
+  background-color: var(--hover-bg);
+  border-color: var(--border-strong);
   transform: translateX(-2px);
 }
 
@@ -833,36 +822,12 @@ body:not(.hover-effect-enabled) .list-link:hover {
 .text-input:focus,
 .select-input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--border-strong);
   background-color: var(--input-bg);
 }
 
 .select-input {
   cursor: pointer;
-}
-
-/* Color Picker Row */
-.color-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.color-input {
-  width: 48px;
-  height: 40px;
-  padding: 3px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background-color: var(--sbg);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.hex-input {
-  max-width: 130px;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Radio Group */
@@ -887,7 +852,7 @@ body:not(.hover-effect-enabled) .list-link:hover {
 .radio-option input[type='radio'] {
   width: 16px;
   height: 16px;
-  accent-color: var(--accent);
+  accent-color: var(--fg);
   cursor: pointer;
 }
 
@@ -909,13 +874,8 @@ body:not(.hover-effect-enabled) .list-link:hover {
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-html.lighttheme .icon-preview,
-body.lighttheme .icon-preview {
   color: var(--fg);
+  flex-shrink: 0;
 }
 
 /* Weather City Search */
@@ -961,13 +921,8 @@ body.lighttheme .icon-preview {
 }
 
 .city-result-item:hover {
-  background-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.city-result-item:hover .city-result-meta {
-  color: var(--accent-contrast);
-  opacity: 0.85;
+  background-color: var(--hover-bg);
+  color: var(--fg);
 }
 
 .city-result-main {
@@ -1128,8 +1083,8 @@ body.lighttheme .icon-preview {
 }
 
 .btn-secondary:hover {
-  background-color: var(--sbg-elevated);
-  border-color: var(--accent);
+  background-color: var(--hover-bg);
+  border-color: var(--border-strong);
 }
 
 .btn-subtle {
@@ -1142,8 +1097,8 @@ body.lighttheme .icon-preview {
 }
 
 .btn-subtle:hover {
-  background-color: var(--sbg-elevated);
-  border-color: var(--accent);
+  background-color: var(--hover-bg);
+  border-color: var(--border-strong);
 }
 
 .btn-ghost-danger {

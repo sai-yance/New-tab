@@ -13,10 +13,8 @@
     themeOverride: 'bento_newtab_theme_override',
   };
 
-  const DEFAULT_ACCENT = '#B6CDD1';
-  const DEFAULT_SECONDARY_ACCENT = '#8EAAB0';
-  const DARK_CHARCOAL = '#19171a';
-  const PURE_WHITE = '#ffffff';
+  const FAVICON_DARK_STROKE = '#d8dee9';
+  const FAVICON_LIGHT_STROKE = '#19171a';
   const DEFAULT_LAT = 25.3176;
   const DEFAULT_LON = 82.9739;
   const DEFAULT_CITY = 'Varanasi';
@@ -29,7 +27,6 @@
       name: 'Sai',
     },
     weather: {
-      apiKey: '',
       cityName: DEFAULT_CITY,
       latitude: DEFAULT_LAT,
       longitude: DEFAULT_LON,
@@ -38,8 +35,6 @@
     },
     accessibility: {
       themeMode: 'auto',
-      accentColor: DEFAULT_ACCENT,
-      secondaryAccentColor: DEFAULT_SECONDARY_ACCENT,
       hoverLinkEffect: true,
       timeFormat: '12',
       fontFamilyUrl: '',
@@ -107,12 +102,6 @@
 
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
-  }
-
-  function normalizeHex(raw, fallback) {
-    const cleaned = String(raw || '').trim();
-    const candidate = cleaned.startsWith('#') ? cleaned : '#' + cleaned;
-    return /^#[0-9a-fA-F]{6}$/.test(candidate) ? candidate.toUpperCase() : fallback;
   }
 
   function normalizeIcon(raw, fallback) {
@@ -197,7 +186,6 @@
       }
 
       if (raw.weather && typeof raw.weather === 'object') {
-        if (typeof raw.weather.apiKey === 'string') merged.weather.apiKey = raw.weather.apiKey.trim();
         const savedCity =
           typeof raw.weather.cityName === 'string' && raw.weather.cityName.trim()
             ? raw.weather.cityName.trim()
@@ -235,11 +223,6 @@
         if (['auto', 'dark', 'light'].includes(raw.accessibility.themeMode)) {
           merged.accessibility.themeMode = raw.accessibility.themeMode;
         }
-        merged.accessibility.accentColor = normalizeHex(raw.accessibility.accentColor, DEFAULT_ACCENT);
-        merged.accessibility.secondaryAccentColor = normalizeHex(
-          raw.accessibility.secondaryAccentColor,
-          DEFAULT_SECONDARY_ACCENT
-        );
         if (typeof raw.accessibility.hoverLinkEffect === 'boolean') {
           merged.accessibility.hoverLinkEffect = raw.accessibility.hoverLinkEffect;
         }
@@ -376,33 +359,16 @@
   }
 
   /* ========================================================================
-     3. Theme, Accent Contrast & Custom Font Engine
+     3. Theme, Favicon & Custom Font Engine
      ======================================================================== */
 
   const systemMediaQuery =
     typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  function computeAccentContrast(hex) {
-    const clean = hex.replace(/^#/, '');
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-
-    const toLinear = function (c) {
-      const s = c / 255;
-      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-    };
-    const lum = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-    const charcoalLum = 0.2126 * toLinear(25) + 0.7152 * toLinear(23) + 0.0722 * toLinear(26);
-    const ratioDark = (Math.max(lum, charcoalLum) + 0.05) / (Math.min(lum, charcoalLum) + 0.05);
-    const ratioLight = (1 + 0.05) / (lum + 0.05);
-    return ratioDark >= ratioLight ? DARK_CHARCOAL : PURE_WHITE;
-  }
-
-  function updateFavicon(isDark, rawAccent) {
+  function updateFavicon(isDark) {
     const faviconEl = document.getElementById('favicon');
     if (!faviconEl) return;
-    const strokeHex = isDark ? normalizeHex(rawAccent, DEFAULT_ACCENT) : DARK_CHARCOAL;
+    const strokeHex = isDark ? FAVICON_DARK_STROKE : FAVICON_LIGHT_STROKE;
     const svgHref =
       "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='" +
       encodeURIComponent(strokeHex) +
@@ -410,22 +376,6 @@
     if (faviconEl.getAttribute('href') !== svgHref) {
       faviconEl.setAttribute('href', svgHref);
     }
-  }
-
-  function applyAccentColors(rawAccent, rawSecondary, isDarkOverride) {
-    const accent = normalizeHex(rawAccent, DEFAULT_ACCENT);
-    const secondary = normalizeHex(rawSecondary, DEFAULT_SECONDARY_ACCENT);
-    const contrast = computeAccentContrast(accent);
-
-    document.documentElement.style.setProperty('--accent', accent);
-    document.documentElement.style.setProperty('--accent-secondary', secondary);
-    document.documentElement.style.setProperty('--accent-contrast', contrast);
-
-    const isDark =
-      typeof isDarkOverride === 'boolean'
-        ? isDarkOverride
-        : !document.documentElement.classList.contains('lighttheme');
-    updateFavicon(isDark, accent);
   }
 
   function applyCustomFont(fontUrl, fontFamily) {
@@ -472,18 +422,23 @@
 
     if (suppressTransition && body) body.classList.add('notransition');
 
+    const hoverEnabled = acc.hoverLinkEffect !== false;
     root.classList.toggle('darktheme', isDark);
     root.classList.toggle('lighttheme', !isDark);
+    root.classList.toggle('hover-effect-enabled', hoverEnabled);
     root.style.colorScheme = isDark ? 'dark' : 'light';
+    root.style.removeProperty('--accent');
+    root.style.removeProperty('--accent-secondary');
+    root.style.removeProperty('--accent-contrast');
 
     if (body) {
       body.classList.toggle('darktheme', isDark);
       body.classList.toggle('lighttheme', !isDark);
       body.style.colorScheme = isDark ? 'dark' : 'light';
-      body.classList.toggle('hover-effect-enabled', acc.hoverLinkEffect !== false);
+      body.classList.toggle('hover-effect-enabled', hoverEnabled);
     }
 
-    applyAccentColors(acc.accentColor, acc.secondaryAccentColor, isDark);
+    updateFavicon(isDark);
     applyCustomFont(acc.fontFamilyUrl, acc.fontFamily);
 
     const themeBtn = document.getElementById('themeButton');
@@ -624,8 +579,7 @@
     const roundedLat = coords.latitude.toFixed(3);
     const roundedLon = coords.longitude.toFixed(3);
     const tempUnit = weatherCfg && weatherCfg.unit === 'F' ? 'F' : 'C';
-    const provider = weatherCfg && weatherCfg.apiKey ? 'owm' : 'meteo';
-    return [roundedLat, roundedLon, tempUnit, provider].join('|');
+    return [roundedLat, roundedLon, tempUnit].join('|');
   }
 
   async function fetchOpenMeteo(lat, lon) {
@@ -644,25 +598,6 @@
       tempC: Number(cur.temperature_2m),
       description: mapped.desc,
       iconId: mapped.icon,
-    };
-  }
-
-  async function fetchOpenWeatherMap(lat, lon, apiKey) {
-    const url =
-      'https://api.openweathermap.org/data/2.5/weather?lat=' +
-      encodeURIComponent(lat) +
-      '&lon=' +
-      encodeURIComponent(lon) +
-      '&units=metric&appid=' +
-      encodeURIComponent(apiKey);
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('OpenWeatherMap unavailable');
-    const json = await res.json();
-    const entry = Array.isArray(json.weather) && json.weather[0] ? json.weather[0] : {};
-    return {
-      tempC: Number(json.main && json.main.temp),
-      description: entry.description || 'Clear',
-      iconId: entry.icon || 'unknown',
     };
   }
 
@@ -685,17 +620,7 @@
     }
 
     try {
-      let data;
-      if (weatherCfg.apiKey) {
-        try {
-          data = await fetchOpenWeatherMap(lat, lon, weatherCfg.apiKey);
-        } catch (owmErr) {
-          data = await fetchOpenMeteo(lat, lon);
-        }
-      } else {
-        data = await fetchOpenMeteo(lat, lon);
-      }
-
+      const data = await fetchOpenMeteo(lat, lon);
       if (seq !== weatherRequestSeq) return;
 
       if (data && !Number.isNaN(data.tempC)) {
@@ -742,7 +667,12 @@
     if (!openDropdownWrap) return;
     openDropdownWrap.classList.remove('is-open');
     const trigger = openDropdownWrap.querySelector('.grid-tile');
-    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', 'false');
+      if (document.activeElement === trigger) {
+        trigger.blur();
+      }
+    }
     openDropdownWrap = null;
   }
 
@@ -1055,57 +985,6 @@
     el.textContent = 'Active city: ' + (cityName || DEFAULT_CITY);
   }
 
-  function applyLiveAccentsFromInputs() {
-    const primaryPicker = document.getElementById('inputAccentColor');
-    const primaryHex = document.getElementById('inputAccentColorHex');
-    const secondaryPicker = document.getElementById('inputSecondaryAccent');
-    const secondaryHex = document.getElementById('inputSecondaryAccentHex');
-
-    const primaryVal = normalizeHex(
-      primaryHex && primaryHex.value.trim() ? primaryHex.value : primaryPicker && primaryPicker.value,
-      DEFAULT_ACCENT
-    );
-    const secondaryVal = normalizeHex(
-      secondaryHex && secondaryHex.value.trim() ? secondaryHex.value : secondaryPicker && secondaryPicker.value,
-      DEFAULT_SECONDARY_ACCENT
-    );
-
-    applyAccentColors(primaryVal, secondaryVal);
-  }
-
-  function bindColorPair(pickerId, hexId) {
-    const picker = document.getElementById(pickerId);
-    const hex = document.getElementById(hexId);
-    if (!picker || !hex) return;
-
-    const onPickerChange = function () {
-      hex.value = picker.value.toUpperCase();
-      applyLiveAccentsFromInputs();
-    };
-
-    const onHexInput = function () {
-      const normalized = normalizeHex(hex.value, '');
-      if (normalized) {
-        picker.value = normalized.toLowerCase();
-        applyLiveAccentsFromInputs();
-      }
-    };
-
-    const onHexCommit = function () {
-      const normalized = normalizeHex(hex.value, '');
-      if (normalized) {
-        hex.value = normalized;
-        picker.value = normalized.toLowerCase();
-        applyLiveAccentsFromInputs();
-      }
-    };
-
-    picker.addEventListener('input', onPickerChange);
-    picker.addEventListener('change', onPickerChange);
-    hex.addEventListener('input', onHexInput);
-    hex.addEventListener('change', onHexCommit);
-  }
-
   function renderGridEditor() {
     const container = document.getElementById('gridLinksEditor');
     if (!container) return;
@@ -1342,19 +1221,10 @@
       cityResults.classList.add('hidden');
     }
 
-    document.getElementById('inputWeatherApiKey').value = cfg.weather.apiKey || '';
     document.getElementById('inputWeatherIcons').value = cfg.weather.icons || 'OneDark';
     setRadioValue('weatherUnit', cfg.weather.unit || 'C');
 
     setRadioValue('themeMode', cfg.accessibility.themeMode || 'auto');
-
-    const accent = normalizeHex(cfg.accessibility.accentColor, DEFAULT_ACCENT);
-    const secondary = normalizeHex(cfg.accessibility.secondaryAccentColor, DEFAULT_SECONDARY_ACCENT);
-    document.getElementById('inputAccentColor').value = accent.toLowerCase();
-    document.getElementById('inputAccentColorHex').value = accent;
-    document.getElementById('inputSecondaryAccent').value = secondary.toLowerCase();
-    document.getElementById('inputSecondaryAccentHex').value = secondary;
-
     setRadioValue('hoverLinkEffect', cfg.accessibility.hoverLinkEffect !== false ? 'yes' : 'no');
     setRadioValue('timeFormat', cfg.accessibility.timeFormat || '12');
 
@@ -1400,7 +1270,6 @@
         name: document.getElementById('inputName').value.trim() || 'Sai',
       },
       weather: {
-        apiKey: document.getElementById('inputWeatherApiKey').value.trim(),
         cityName: draftWeatherCoords.cityName || DEFAULT_CITY,
         latitude: Number.isFinite(Number(draftWeatherCoords.latitude)) ? Number(draftWeatherCoords.latitude) : DEFAULT_LAT,
         longitude: Number.isFinite(Number(draftWeatherCoords.longitude)) ? Number(draftWeatherCoords.longitude) : DEFAULT_LON,
@@ -1409,14 +1278,6 @@
       },
       accessibility: {
         themeMode: getRadioValue('themeMode', 'auto'),
-        accentColor: normalizeHex(
-          document.getElementById('inputAccentColorHex').value,
-          normalizeHex(document.getElementById('inputAccentColor').value, DEFAULT_ACCENT)
-        ),
-        secondaryAccentColor: normalizeHex(
-          document.getElementById('inputSecondaryAccentHex').value,
-          normalizeHex(document.getElementById('inputSecondaryAccent').value, DEFAULT_SECONDARY_ACCENT)
-        ),
         hoverLinkEffect: getRadioValue('hoverLinkEffect', 'yes') === 'yes',
         timeFormat: getRadioValue('timeFormat', '12'),
         fontFamilyUrl: isValidFontUrl(rawFontUrl) ? rawFontUrl : '',
@@ -1490,9 +1351,6 @@
      ======================================================================== */
 
   function bindSettingsControls() {
-    bindColorPair('inputAccentColor', 'inputAccentColorHex');
-    bindColorPair('inputSecondaryAccent', 'inputSecondaryAccentHex');
-
     // Live Theme Mode switching (Auto / Light / Dark)
     document.querySelectorAll('input[name="themeMode"]').forEach(function (radio) {
       radio.addEventListener('change', function () {
@@ -1505,18 +1363,16 @@
       });
     });
 
-    // Reset Accents
-    const resetAccentsBtn = document.getElementById('resetAccentsBtn');
-    if (resetAccentsBtn) {
-      resetAccentsBtn.addEventListener('click', function () {
-        document.getElementById('inputAccentColor').value = DEFAULT_ACCENT.toLowerCase();
-        document.getElementById('inputAccentColorHex').value = DEFAULT_ACCENT;
-        document.getElementById('inputSecondaryAccent').value = DEFAULT_SECONDARY_ACCENT.toLowerCase();
-        document.getElementById('inputSecondaryAccentHex').value = DEFAULT_SECONDARY_ACCENT;
-        applyAccentColors(DEFAULT_ACCENT, DEFAULT_SECONDARY_ACCENT);
-        showToast('Accents reset to defaults (click Save Changes to persist)');
+    // Live Hover Link Effect switching (Yes / No)
+    document.querySelectorAll('input[name="hoverLinkEffect"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (!radio.checked) return;
+        const next = clone(settings);
+        next.accessibility.hoverLinkEffect = radio.value === 'yes';
+        settings = Store.saveSettings(next);
+        applyTheme(settings, false);
       });
-    }
+    });
 
     // Open-Meteo City Search
     const citySearchInput = document.getElementById('inputCitySearch');
