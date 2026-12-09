@@ -1639,6 +1639,24 @@
       }
     });
 
+    // Clear sticky touch focus/active states on mobile taps without affecting keyboard focus
+    const clearTouchFocus = function (ev) {
+      if (ev.pointerType !== 'touch') return;
+      const interactive =
+        ev.target &&
+        typeof ev.target.closest === 'function' &&
+        ev.target.closest(
+          '.grid-tile, .tile-dropdown-item, .list-link, .icon-action-btn, .back-btn, .btn, .city-result-item, .bookmark-add-trigger, .bookmark-remove-btn, .row-delete-btn'
+        );
+      if (interactive && typeof interactive.blur === 'function') {
+        setTimeout(function () {
+          interactive.blur();
+        }, 0);
+      }
+    };
+    document.addEventListener('pointerup', clearTouchFocus);
+    document.addEventListener('pointercancel', clearTouchFocus);
+
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
       const settingsView = document.getElementById('settingsView');
