@@ -17,12 +17,10 @@
   const DEFAULT_SECONDARY_ACCENT = '#8EAAB0';
   const DARK_CHARCOAL = '#19171a';
   const PURE_WHITE = '#ffffff';
-  const DEFAULT_LAT = '25.3176';
-  const DEFAULT_LON = '82.9739';
+  const DEFAULT_LAT = 25.3176;
+  const DEFAULT_LON = 82.9739;
   const DEFAULT_CITY = 'Varanasi';
   const WEATHER_CACHE_TTL_MS = 15 * 60 * 1000;
-  const GEO_MAX_AGE_MS = 1800000;
-  const GEO_TIMEOUT_MS = 10000;
   const CUSTOM_FONT_LINK_ID = 'bentoCustomFontLink';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -32,10 +30,9 @@
     },
     weather: {
       apiKey: '',
-      autoLocation: true,
-      locationName: '',
-      latitude: '',
-      longitude: '',
+      cityName: DEFAULT_CITY,
+      latitude: DEFAULT_LAT,
+      longitude: DEFAULT_LON,
       icons: 'OneDark',
       unit: 'C',
     },
@@ -201,15 +198,30 @@
 
       if (raw.weather && typeof raw.weather === 'object') {
         if (typeof raw.weather.apiKey === 'string') merged.weather.apiKey = raw.weather.apiKey.trim();
-        if (typeof raw.weather.autoLocation === 'boolean') merged.weather.autoLocation = raw.weather.autoLocation;
-        if (typeof raw.weather.locationName === 'string') {
-          merged.weather.locationName = raw.weather.locationName.trim();
+        const savedCity =
+          typeof raw.weather.cityName === 'string' && raw.weather.cityName.trim()
+            ? raw.weather.cityName.trim()
+            : typeof raw.weather.locationName === 'string' && raw.weather.locationName.trim()
+              ? raw.weather.locationName.trim()
+              : '';
+        if (savedCity) {
+          merged.weather.cityName = savedCity;
         }
-        if (raw.weather.latitude !== undefined && raw.weather.latitude !== null && String(raw.weather.latitude).trim() !== '') {
-          merged.weather.latitude = String(raw.weather.latitude).trim();
+        if (
+          raw.weather.latitude !== undefined &&
+          raw.weather.latitude !== null &&
+          String(raw.weather.latitude).trim() !== '' &&
+          Number.isFinite(Number(raw.weather.latitude))
+        ) {
+          merged.weather.latitude = Number(raw.weather.latitude);
         }
-        if (raw.weather.longitude !== undefined && raw.weather.longitude !== null && String(raw.weather.longitude).trim() !== '') {
-          merged.weather.longitude = String(raw.weather.longitude).trim();
+        if (
+          raw.weather.longitude !== undefined &&
+          raw.weather.longitude !== null &&
+          String(raw.weather.longitude).trim() !== '' &&
+          Number.isFinite(Number(raw.weather.longitude))
+        ) {
+          merged.weather.longitude = Number(raw.weather.longitude);
         }
         if (['OneDark', 'Nord', 'Dark', 'White'].includes(raw.weather.icons)) {
           merged.weather.icons = raw.weather.icons;
@@ -387,7 +399,20 @@
     return ratioDark >= ratioLight ? DARK_CHARCOAL : PURE_WHITE;
   }
 
-  function applyAccentColors(rawAccent, rawSecondary) {
+  function updateFavicon(isDark, rawAccent) {
+    const faviconEl = document.getElementById('favicon');
+    if (!faviconEl) return;
+    const strokeHex = isDark ? normalizeHex(rawAccent, DEFAULT_ACCENT) : DARK_CHARCOAL;
+    const svgHref =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='" +
+      encodeURIComponent(strokeHex) +
+      "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16'/%3E%3Cpath d='M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z'/%3E%3Cpath d='M8 4v4'/%3E%3C/svg%3E";
+    if (faviconEl.getAttribute('href') !== svgHref) {
+      faviconEl.setAttribute('href', svgHref);
+    }
+  }
+
+  function applyAccentColors(rawAccent, rawSecondary, isDarkOverride) {
     const accent = normalizeHex(rawAccent, DEFAULT_ACCENT);
     const secondary = normalizeHex(rawSecondary, DEFAULT_SECONDARY_ACCENT);
     const contrast = computeAccentContrast(accent);
@@ -395,6 +420,12 @@
     document.documentElement.style.setProperty('--accent', accent);
     document.documentElement.style.setProperty('--accent-secondary', secondary);
     document.documentElement.style.setProperty('--accent-contrast', contrast);
+
+    const isDark =
+      typeof isDarkOverride === 'boolean'
+        ? isDarkOverride
+        : !document.documentElement.classList.contains('lighttheme');
+    updateFavicon(isDark, accent);
   }
 
   function applyCustomFont(fontUrl, fontFamily) {
@@ -433,27 +464,32 @@
   }
 
   function applyTheme(cfg, suppressTransition) {
-    const isDark = resolveIsDark(cfg);
-    const acc = cfg.accessibility;
+    const activeCfg = cfg || settings;
+    const isDark = resolveIsDark(activeCfg);
+    const acc = activeCfg.accessibility;
     const root = document.documentElement;
+    const body = document.body;
 
-    if (suppressTransition) document.body.classList.add('notransition');
+    if (suppressTransition && body) body.classList.add('notransition');
 
     root.classList.toggle('darktheme', isDark);
     root.classList.toggle('lighttheme', !isDark);
     root.style.colorScheme = isDark ? 'dark' : 'light';
 
-    document.body.classList.toggle('darktheme', isDark);
-    document.body.classList.toggle('lighttheme', !isDark);
-    document.body.classList.toggle('hover-effect-enabled', acc.hoverLinkEffect !== false);
+    if (body) {
+      body.classList.toggle('darktheme', isDark);
+      body.classList.toggle('lighttheme', !isDark);
+      body.style.colorScheme = isDark ? 'dark' : 'light';
+      body.classList.toggle('hover-effect-enabled', acc.hoverLinkEffect !== false);
+    }
 
-    applyAccentColors(acc.accentColor, acc.secondaryAccentColor);
+    applyAccentColors(acc.accentColor, acc.secondaryAccentColor, isDark);
     applyCustomFont(acc.fontFamilyUrl, acc.fontFamily);
 
     const themeBtn = document.getElementById('themeButton');
     const themeIcon = document.getElementById('themeIcon');
     if (themeBtn && themeIcon) {
-      const source = Store.getThemeOverride() ? 'Manual' : acc.themeMode === 'auto' ? 'System Auto' : 'Fixed';
+      const source = Store.getThemeOverride() ? 'Manual' : acc.themeMode === 'auto' ? 'Auto' : 'Fixed';
       themeIcon.className = isDark ? 'ti ti-sun' : 'ti ti-moon';
       themeBtn.title = isDark
         ? 'Switch to light mode (' + source + ': Dark)'
@@ -461,9 +497,9 @@
       themeBtn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
     }
 
-    if (suppressTransition) {
-      void document.body.offsetHeight;
-      document.body.classList.remove('notransition');
+    if (suppressTransition && body) {
+      void body.offsetHeight;
+      body.classList.remove('notransition');
     }
   }
 
@@ -504,7 +540,7 @@
   }
 
   /* ========================================================================
-     5. Weather, Browser Geolocation & Open-Meteo City Search
+     5. Weather & Open-Meteo City Search
      ======================================================================== */
 
   let lastWeatherRenderKey = '';
@@ -567,22 +603,15 @@
     setTextIfChanged(descEl, descText);
   }
 
-  function hasValidCoords(weatherCfg) {
-    if (!weatherCfg) return false;
-    const latStr =
-      weatherCfg.latitude !== undefined && weatherCfg.latitude !== null ? String(weatherCfg.latitude).trim() : '';
-    const lonStr =
-      weatherCfg.longitude !== undefined && weatherCfg.longitude !== null ? String(weatherCfg.longitude).trim() : '';
-    if (!latStr || !lonStr) return false;
-    return Number.isFinite(Number(latStr)) && Number.isFinite(Number(lonStr));
-  }
-
   function resolveWeatherCoords(weatherCfg) {
-    if (hasValidCoords(weatherCfg)) {
-      return {
-        latitude: String(weatherCfg.latitude).trim(),
-        longitude: String(weatherCfg.longitude).trim(),
-      };
+    const lat = weatherCfg && weatherCfg.latitude !== undefined && weatherCfg.latitude !== null && String(weatherCfg.latitude).trim() !== ''
+      ? Number(weatherCfg.latitude)
+      : NaN;
+    const lon = weatherCfg && weatherCfg.longitude !== undefined && weatherCfg.longitude !== null && String(weatherCfg.longitude).trim() !== ''
+      ? Number(weatherCfg.longitude)
+      : NaN;
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      return { latitude: lat, longitude: lon };
     }
     return {
       latitude: DEFAULT_LAT,
@@ -592,8 +621,8 @@
 
   function buildWeatherCacheId(weatherCfg) {
     const coords = resolveWeatherCoords(weatherCfg);
-    const roundedLat = Number(coords.latitude).toFixed(3);
-    const roundedLon = Number(coords.longitude).toFixed(3);
+    const roundedLat = coords.latitude.toFixed(3);
+    const roundedLon = coords.longitude.toFixed(3);
     const tempUnit = weatherCfg && weatherCfg.unit === 'F' ? 'F' : 'C';
     const provider = weatherCfg && weatherCfg.apiKey ? 'owm' : 'meteo';
     return [roundedLat, roundedLon, tempUnit, provider].join('|');
@@ -679,91 +708,8 @@
     }
   }
 
-  async function reverseGeocodeCity(lat, lon) {
-    try {
-      const url =
-        'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
-        encodeURIComponent(lat) +
-        '&longitude=' +
-        encodeURIComponent(lon) +
-        '&localityLanguage=en';
-      const res = await fetch(url);
-      if (!res.ok) return '';
-      const data = await res.json();
-      const city = data.city || data.locality || data.principalSubdivision || '';
-      const country = data.countryName || '';
-      return city && country ? city + ', ' + country : city || country || '';
-    } catch (e) {
-      return '';
-    }
-  }
-
-  async function detectBrowserLocation(forceFresh) {
-    const pos = await new Promise(function (resolve, reject) {
-      if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
-        reject(new Error('Geolocation unavailable'));
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        maximumAge: forceFresh ? 0 : GEO_MAX_AGE_MS,
-        timeout: GEO_TIMEOUT_MS,
-        enableHighAccuracy: false,
-      });
-    });
-
-    const latitude = pos.coords.latitude.toFixed(4);
-    const longitude = pos.coords.longitude.toFixed(4);
-    const locationName = await reverseGeocodeCity(latitude, longitude);
-    return {
-      latitude: latitude,
-      longitude: longitude,
-      locationName: locationName || 'Current Location',
-    };
-  }
-
   async function loadWeather(forceRefresh) {
-    const seq = ++weatherRequestSeq;
-    const weatherCfg = Object.assign({}, settings.weather);
-
-    if (!forceRefresh && hasValidCoords(weatherCfg)) {
-      const cached = Store.readWeatherCache(buildWeatherCacheId(weatherCfg));
-      if (cached) renderWeather(cached, weatherCfg);
-    }
-
-    if (weatherCfg.autoLocation !== false) {
-      try {
-        const detected = await detectBrowserLocation(false);
-        if (seq !== weatherRequestSeq || settings.weather.autoLocation === false) return;
-
-        const changed =
-          detected.latitude !== settings.weather.latitude ||
-          detected.longitude !== settings.weather.longitude ||
-          (detected.locationName && detected.locationName !== settings.weather.locationName);
-
-        if (changed) {
-          const next = clone(settings);
-          next.weather.latitude = detected.latitude;
-          next.weather.longitude = detected.longitude;
-          next.weather.locationName = detected.locationName;
-          settings = Store.saveSettings(next);
-          draftWeatherCoords = {
-            latitude: settings.weather.latitude,
-            longitude: settings.weather.longitude,
-            locationName: settings.weather.locationName,
-          };
-          updateActiveLocationDisplay(settings.weather.locationName);
-        }
-
-        await fetchAndRenderWeather(settings.weather, forceRefresh || changed, seq);
-        return;
-      } catch (geoErr) {
-        if (seq !== weatherRequestSeq) return;
-        // Silent fallback: keep saved coordinates if present, or Varanasi (25.3176, 82.9739) if none were ever set
-      }
-    }
-
-    if (seq !== weatherRequestSeq) return;
-    await fetchAndRenderWeather(settings.weather, forceRefresh, seq);
+    await fetchAndRenderWeather(settings.weather, Boolean(forceRefresh));
   }
 
   async function searchCities(query) {
@@ -782,8 +728,8 @@
         name: item.name || '',
         admin1: item.admin1 || '',
         country: item.country || '',
-        latitude: Number(item.latitude).toFixed(4),
-        longitude: Number(item.longitude).toFixed(4),
+        latitude: Number(Number(item.latitude).toFixed(4)),
+        longitude: Number(Number(item.longitude).toFixed(4)),
       };
     });
   }
@@ -1083,7 +1029,7 @@
   let draftGridLinks = [];
   let draftList1Links = [];
   let draftList2Links = [];
-  let draftWeatherCoords = { latitude: '', longitude: '', locationName: '' };
+  let draftWeatherCoords = { latitude: DEFAULT_LAT, longitude: DEFAULT_LON, cityName: DEFAULT_CITY };
   let citySearchDebounce = null;
   let resetConfirmTimer = null;
 
@@ -1103,10 +1049,10 @@
     el.innerHTML = '<i class="ti ' + normalizeIcon(rawIcon, fallback) + '" aria-hidden="true"></i>';
   }
 
-  function updateActiveLocationDisplay(locationName) {
+  function updateActiveLocationDisplay(cityName) {
     const el = document.getElementById('activeLocationDisplay');
     if (!el) return;
-    el.textContent = 'Active location: ' + (locationName || DEFAULT_CITY);
+    el.textContent = 'Active city: ' + (cityName || DEFAULT_CITY);
   }
 
   function applyLiveAccentsFromInputs() {
@@ -1380,13 +1326,13 @@
   function populateSettingsForm(cfg) {
     document.getElementById('inputName').value = cfg.personal.name || 'Sai';
 
-    setRadioValue('autoLocation', cfg.weather.autoLocation !== false ? 'yes' : 'no');
+    const coords = resolveWeatherCoords(cfg.weather);
     draftWeatherCoords = {
-      latitude: cfg.weather.latitude || '',
-      longitude: cfg.weather.longitude || '',
-      locationName: cfg.weather.locationName || '',
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      cityName: cfg.weather.cityName || DEFAULT_CITY,
     };
-    updateActiveLocationDisplay(draftWeatherCoords.locationName);
+    updateActiveLocationDisplay(draftWeatherCoords.cityName);
 
     const cityInput = document.getElementById('inputCitySearch');
     const cityResults = document.getElementById('citySearchResults');
@@ -1455,10 +1401,9 @@
       },
       weather: {
         apiKey: document.getElementById('inputWeatherApiKey').value.trim(),
-        autoLocation: getRadioValue('autoLocation', 'yes') === 'yes',
-        locationName: draftWeatherCoords.locationName || '',
-        latitude: draftWeatherCoords.latitude || '',
-        longitude: draftWeatherCoords.longitude || '',
+        cityName: draftWeatherCoords.cityName || DEFAULT_CITY,
+        latitude: Number.isFinite(Number(draftWeatherCoords.latitude)) ? Number(draftWeatherCoords.latitude) : DEFAULT_LAT,
+        longitude: Number.isFinite(Number(draftWeatherCoords.longitude)) ? Number(draftWeatherCoords.longitude) : DEFAULT_LON,
         icons: document.getElementById('inputWeatherIcons').value || 'OneDark',
         unit: getRadioValue('weatherUnit', 'C'),
       },
@@ -1548,6 +1493,18 @@
     bindColorPair('inputAccentColor', 'inputAccentColorHex');
     bindColorPair('inputSecondaryAccent', 'inputSecondaryAccentHex');
 
+    // Live Theme Mode switching (Auto / Light / Dark)
+    document.querySelectorAll('input[name="themeMode"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (!radio.checked) return;
+        const next = clone(settings);
+        next.accessibility.themeMode = radio.value;
+        Store.setThemeOverride(null);
+        settings = Store.saveSettings(next);
+        applyTheme(settings, false);
+      });
+    });
+
     // Reset Accents
     const resetAccentsBtn = document.getElementById('resetAccentsBtn');
     if (resetAccentsBtn) {
@@ -1558,41 +1515,6 @@
         document.getElementById('inputSecondaryAccentHex').value = DEFAULT_SECONDARY_ACCENT;
         applyAccentColors(DEFAULT_ACCENT, DEFAULT_SECONDARY_ACCENT);
         showToast('Accents reset to defaults (click Save Changes to persist)');
-      });
-    }
-
-    // Refresh Location Now
-    const refreshLocBtn = document.getElementById('refreshLocationBtn');
-    if (refreshLocBtn) {
-      refreshLocBtn.addEventListener('click', async function () {
-        refreshLocBtn.disabled = true;
-        const labelSpan = refreshLocBtn.querySelector('span');
-        const originalText = labelSpan ? labelSpan.textContent : 'Refresh Location Now';
-        if (labelSpan) labelSpan.textContent = 'Detecting…';
-
-        try {
-          const detected = await detectBrowserLocation(true);
-          draftWeatherCoords = {
-            latitude: detected.latitude,
-            longitude: detected.longitude,
-            locationName: detected.locationName,
-          };
-          updateActiveLocationDisplay(detected.locationName);
-
-          const next = clone(settings);
-          next.weather.latitude = detected.latitude;
-          next.weather.longitude = detected.longitude;
-          next.weather.locationName = detected.locationName;
-          settings = Store.saveSettings(next);
-          Store.clearWeatherCache();
-          fetchAndRenderWeather(settings.weather, true);
-          showToast('Location updated: ' + detected.locationName);
-        } catch (err) {
-          showToast('Location unavailable — using ' + (draftWeatherCoords.locationName || DEFAULT_CITY));
-        } finally {
-          refreshLocBtn.disabled = false;
-          if (labelSpan) labelSpan.textContent = originalText;
-        }
       });
     }
 
@@ -1646,13 +1568,20 @@
 
           itemBtn.appendChild(mainDiv);
           itemBtn.addEventListener('click', function () {
-            const fullName = [city.name, city.country].filter(Boolean).join(', ');
+            const labelParts = [city.name];
+            if (city.admin1 && city.admin1.toLowerCase() !== city.name.toLowerCase()) {
+              labelParts.push(city.admin1);
+            }
+            if (city.country) {
+              labelParts.push(city.country);
+            }
+            const fullName = labelParts.join(', ');
+
             draftWeatherCoords = {
               latitude: city.latitude,
               longitude: city.longitude,
-              locationName: fullName,
+              cityName: fullName,
             };
-            setRadioValue('autoLocation', 'no');
             updateActiveLocationDisplay(fullName);
             citySearchInput.value = fullName;
             citySearchResults.innerHTML = '';
@@ -1661,8 +1590,7 @@
             const next = clone(settings);
             next.weather.latitude = city.latitude;
             next.weather.longitude = city.longitude;
-            next.weather.locationName = fullName;
-            next.weather.autoLocation = false;
+            next.weather.cityName = fullName;
             settings = Store.saveSettings(next);
 
             Store.clearWeatherCache();
@@ -1730,20 +1658,10 @@
     document.getElementById('settingsForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
       const next = collectSettingsForm();
-      const weatherChanged =
-        next.weather.latitude !== settings.weather.latitude ||
-        next.weather.longitude !== settings.weather.longitude ||
-        next.weather.apiKey !== settings.weather.apiKey ||
-        next.weather.autoLocation !== settings.weather.autoLocation ||
-        next.weather.icons !== settings.weather.icons ||
-        next.weather.unit !== settings.weather.unit;
-
-      if (weatherChanged) {
-        Store.clearWeatherCache();
-      }
+      Store.clearWeatherCache();
       Store.setThemeOverride(null);
       settings = Store.saveSettings(next);
-      applyAll(weatherChanged);
+      applyAll(true);
       showToast('Settings saved');
     });
 
@@ -1846,8 +1764,13 @@
 
     // Top-right Controls & Navigation
     document.getElementById('themeButton').addEventListener('click', function () {
-      const currentlyDark = document.body.classList.contains('darktheme');
-      Store.setThemeOverride(currentlyDark ? 'light' : 'dark');
+      const currentlyDark = resolveIsDark(settings);
+      const nextTheme = currentlyDark ? 'light' : 'dark';
+      const next = clone(settings);
+      next.accessibility.themeMode = nextTheme;
+      Store.setThemeOverride(nextTheme);
+      settings = Store.saveSettings(next);
+      setRadioValue('themeMode', nextTheme);
       applyTheme(settings, false);
     });
     document.getElementById('settingsButton').addEventListener('click', openSettings);

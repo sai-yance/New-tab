@@ -1,18 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" class="darktheme">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark light" />
     <title>New Tab</title>
+    <link
+      id="favicon"
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23B6CDD1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16'/%3E%3Cpath d='M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z'/%3E%3Cpath d='M8 4v4'/%3E%3C/svg%3E"
+    />
     <meta
       name="description"
-      content="Minimalist Bento-inspired browser New Tab extension with live weather, auto-location, system-synced theme, quick links, bookmarks, and customizable settings."
+      content="Minimalist Bento-inspired browser New Tab extension with live weather, city search, system-synced theme, quick links, bookmarks, and customizable settings."
     />
     <meta property="og:title" content="New Tab" />
     <meta
       property="og:description"
-      content="Minimalist Bento-inspired browser New Tab extension with live weather, auto-location, system-synced theme, quick links, bookmarks, and customizable settings."
+      content="Minimalist Bento-inspired browser New Tab extension with live weather, city search, system-synced theme, quick links, bookmarks, and customizable settings."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,7 +33,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
 
-  <body class="darktheme hover-effect-enabled">
+  <body class="hover-effect-enabled">
     <!-- Top-Right Utility Controls -->
     <div class="top-controls" id="topControls">
       <button
@@ -130,33 +136,10 @@
           <div class="settings-section">
             <h2 class="settings-section-title">Weather</h2>
 
-            <div class="setting-row">
-              <span class="setting-label">
-                Auto-Detect Location
-                <span class="setting-hint" id="activeLocationDisplay">Active location: Varanasi</span>
-              </span>
-              <div class="setting-control location-control-row">
-                <div class="radio-group" role="radiogroup" aria-label="Auto-Detect Location">
-                  <label class="radio-option">
-                    <input type="radio" name="autoLocation" value="yes" />
-                    <span>Yes</span>
-                  </label>
-                  <label class="radio-option">
-                    <input type="radio" name="autoLocation" value="no" />
-                    <span>No</span>
-                  </label>
-                </div>
-                <button type="button" id="refreshLocationBtn" class="btn btn-subtle">
-                  <i class="ti ti-current-location" aria-hidden="true"></i>
-                  <span>Refresh Location Now</span>
-                </button>
-              </div>
-            </div>
-
             <div class="setting-row setting-row--top">
               <label for="inputCitySearch" class="setting-label">
-                Search City
-                <span class="setting-hint">Select a city via Open-Meteo (no API key needed)</span>
+                City
+                <span class="setting-hint" id="activeLocationDisplay">Active city: Varanasi</span>
               </label>
               <div class="setting-control city-search-wrap">
                 <div class="city-search-row">
@@ -242,12 +225,12 @@
                     <span>Auto</span>
                   </label>
                   <label class="radio-option">
-                    <input type="radio" name="themeMode" value="dark" />
-                    <span>Dark</span>
-                  </label>
-                  <label class="radio-option">
                     <input type="radio" name="themeMode" value="light" />
                     <span>Light</span>
+                  </label>
+                  <label class="radio-option">
+                    <input type="radio" name="themeMode" value="dark" />
+                    <span>Dark</span>
                   </label>
                 </div>
               </div>
