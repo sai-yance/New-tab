@@ -1,6 +1,7 @@
 /* Bento New Tab — Vanilla Stylesheet */
 
 :root {
+  color-scheme: light;
   --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Fallback Accent Defaults (dynamically set on :root via JS) */
@@ -28,8 +29,17 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+:root.lighttheme,
+body.lighttheme,
+.lighttheme {
+  color-scheme: light;
+}
+
+:root.darktheme,
+body.darktheme,
 .darktheme {
   /* Dark Mode Surface Tokens (no accent overrides here so custom :root colors always persist) */
+  color-scheme: dark;
   --bg: #19171a;
   --sbg: #201e21;
   --sbg-elevated: #28252a;

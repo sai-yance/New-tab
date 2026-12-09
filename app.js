@@ -431,11 +431,18 @@
   function applyTheme(cfg, suppressTransition) {
     const isDark = resolveIsDark(cfg);
     const acc = cfg.accessibility;
+    const root = document.documentElement;
 
     if (suppressTransition) document.body.classList.add('notransition');
 
+    root.classList.toggle('darktheme', isDark);
+    root.classList.toggle('lighttheme', !isDark);
+    root.style.colorScheme = isDark ? 'dark' : 'light';
+
     document.body.classList.toggle('darktheme', isDark);
+    document.body.classList.toggle('lighttheme', !isDark);
     document.body.classList.toggle('hover-effect-enabled', acc.hoverLinkEffect !== false);
+
     applyAccentColors(acc.accentColor, acc.secondaryAccentColor);
     applyCustomFont(acc.fontFamilyUrl, acc.fontFamily);
 
